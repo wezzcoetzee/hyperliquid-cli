@@ -59,7 +59,7 @@ sequenceDiagram
 
 ### Stops and state
 
-- **A full `close` removes protection first.** It cancels every order for the coin and then sends the closing order. If that order fails, the position is left open with no stop. A partial close cancels nothing.
+- **A full `close` keeps the stop until the position is closed.** It cancels entry orders, sends the closing order, and cancels the reduce-only orders only after a complete fill. If the order is rejected or partly fills, the stop and state entry stay; a partial fill returns `partially_closed`. A partial close cancels nothing.
 - **`move-sl` must list the old stops before it places the new one.** With no tracked `slOid` it cancels every open reduce-only stop it listed for the coin, so listing them afterwards would cancel the new stop and leave the position unprotected. The `slOid` is missing when there is no state entry, or when the exchange answered `waitingForTrigger`, which carries no order ID.
 - **State is a cache that can drift.** The exchange holds the truth, but `move-sl` prefers the state file for direction and size. `open` records the requested size of that one order, replacing any earlier entry; partial closes, triggered stops and trades made elsewhere do not update it.
 - **One writer at a time.** The mutex in `state.ts` covers one process. Parallel `hl` processes share the state file and its temporary file, and can lose an update or fail the rename.

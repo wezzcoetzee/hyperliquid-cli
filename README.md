@@ -13,7 +13,7 @@ A command-line trading executor for [Hyperliquid](https://hyperliquid.xyz) perps
 ### Trading
 
 - `hl open <side> <size> <coin>` — Open a position at market price (`side` = `long` | `short`)
-- `hl close <coin> [size]` — Cancel all orders for the coin and close the position at market (reduce-only). Omit `size` for a full close.
+- `hl close <coin> [size]` — Close the position at market (reduce-only). Omit `size` for a full close, which also cancels the coin's orders; stops are cancelled only once the position is fully closed.
 - `hl set-leverage <coin> <leverage>` — Set leverage for a coin (cross margin)
 
 ### Risk management
