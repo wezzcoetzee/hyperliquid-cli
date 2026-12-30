@@ -83,13 +83,17 @@ describe("moveSlCommand", () => {
     expect(mockUpdateCoinState).toHaveBeenCalledWith("BTC", { slOid: 99 });
   });
 
-  test("fallback: searches open orders for SL when no slOid in state", async () => {
+  test("without a tracked slOid, cancels the old stops but never the new one", async () => {
+    const stopOrder = (oid: number) => ({ coin: "BTC", oid, orderType: "Stop Market", reduceOnly: true });
+    const openOrders = [stopOrder(33)];
     mockGetCoinState.mockImplementationOnce(() => ({
       direction: "LONG" as const, entry: 50000, slOid: null, tpOids: [], size: 0.1,
     }));
-    mockFrontendOpenOrders.mockImplementationOnce(async () => [
-      { coin: "BTC", oid: 33, orderType: "Stop Market", side: "A", limitPx: "0", sz: "0.1", origSz: "0.1", reduceOnly: true, isTrigger: true, triggerPx: "45000", triggerCondition: "mark_price", timestamp: Date.now() },
-    ]);
+    mockFrontendOpenOrders.mockImplementationOnce(async () => [...openOrders]);
+    mockPlaceTrigger.mockImplementationOnce(async () => {
+      openOrders.push(stopOrder(99));
+      return { resting: { oid: 99 } };
+    });
     await moveSlCommand.run({ args: { coin: "BTC", newPrice: 46000 } });
     expect(mockCancel).toHaveBeenCalledWith({ cancels: [{ a: 0, o: 33 }] });
   });
