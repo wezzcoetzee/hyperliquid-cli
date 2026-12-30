@@ -4,6 +4,8 @@
 
 Agents are specialized by concern. This is a small, focused CLI tool — most work involves adding commands, modifying trading logic, or adjusting deployment. Agents should read only the docs relevant to their role.
 
+Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing commands, order logic or state: it lists the constraints that are not obvious from one file.
+
 ## Agent: Trading Engineer
 
 ### Role
