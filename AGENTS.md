@@ -20,11 +20,6 @@ Implements and modifies trading commands and Hyperliquid API interactions.
 - Do NOT change the incur framework routing pattern without discussion
 - Do NOT store secrets or private keys in code or state files
 
-### Context docs
-- `ARCHITECTURE.md` — system layout and tech stack
-- `docs/SECURITY.md` — private key handling constraints
-- `docs/design-docs/dual-mode-execution.md` — CLI/HTTP dual-mode pattern
-
 ### Handoff protocol
 - After adding a command, register it in `src/index.ts`
 - After modifying state shape, update `TradeState` interface and all consumers
@@ -44,11 +39,6 @@ Manages Docker, CI/CD, and deployment to homeserver.
 - Do NOT modify trading logic
 - Do NOT change port mappings without coordinating with deployment vars
 
-### Context docs
-- `ARCHITECTURE.md` — deployment topology
-- `docs/RELIABILITY.md` — rollback and health check procedures
-- `docs/SECURITY.md` — secrets management
-
 ## Agent: Test Engineer
 
 ### Role
@@ -64,5 +54,4 @@ Writes and maintains tests using `bun:test`.
 - Do NOT add test dependencies — use `bun:test` built-ins only
 
 ### Context docs
-- `ARCHITECTURE.md` — understand module boundaries
 - Test files in `tests/` — follow existing patterns
