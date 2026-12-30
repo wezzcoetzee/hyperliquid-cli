@@ -136,7 +136,7 @@ npm test
 npm run build
 ```
 
-See [`ARCHITECTURE.md`](./ARCHITECTURE.md) and [`AGENTS.md`](./AGENTS.md) for project layout and contribution guidelines.
+See [`AGENTS.md`](./AGENTS.md) for project layout and contribution guidelines.
 
 ## License
 
