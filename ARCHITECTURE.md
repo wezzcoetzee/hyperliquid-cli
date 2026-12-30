@@ -46,7 +46,7 @@ sequenceDiagram
     H-->>C: moved
 ```
 
-`move-sl` places before it cancels, so a rejected placement leaves the old stop in place. With no tracked `slOid`, it cancels by looking up the coin's open reduce-only stop orders (see below). With no state entry, it takes direction and size from the exchange position.
+`move-sl` places before it cancels, so a rejected placement leaves the old stop in place. With no tracked `slOid`, it cancels the coin's reduce-only stop orders that were open before the placement (see below). With no state entry, it takes direction and size from the exchange position.
 
 ## Boundaries and constraints
 
@@ -60,7 +60,7 @@ sequenceDiagram
 ### Stops and state
 
 - **A full `close` removes protection first.** It cancels every order for the coin and then sends the closing order. If that order fails, the position is left open with no stop. A partial close cancels nothing.
-- **`move-sl` without a tracked `slOid` can leave no stop.** The lookup runs after the new stop is placed and does not exclude it. The `slOid` is missing when there is no state entry, or when the exchange answered `waitingForTrigger`, which carries no order ID.
+- **`move-sl` must list the old stops before it places the new one.** With no tracked `slOid` it cancels every open reduce-only stop it listed for the coin, so listing them afterwards would cancel the new stop and leave the position unprotected. The `slOid` is missing when there is no state entry, or when the exchange answered `waitingForTrigger`, which carries no order ID.
 - **State is a cache that can drift.** The exchange holds the truth, but `move-sl` prefers the state file for direction and size. `open` records the requested size of that one order, replacing any earlier entry; partial closes, triggered stops and trades made elsewhere do not update it.
 - **One writer at a time.** The mutex in `state.ts` covers one process. Parallel `hl` processes share the state file and its temporary file, and can lose an update or fail the rename.
 - **State is keyed by coin, not wallet.** Changing the private key keeps the old entries.

@@ -4,6 +4,13 @@ import { getExchange, getAssetIndex, getRealCoinName, getInfo, getWalletAddress 
 import { placeTrigger } from "../lib/triggers.js";
 import { getCoinState, updateCoinState } from "../lib/state.js";
 
+async function findOpenStopOids(coin: string): Promise<number[]> {
+  const openOrders = await getInfo().frontendOpenOrders({ user: getWalletAddress() });
+  return openOrders
+    .filter((o) => o.coin === coin && o.orderType.includes("Stop") && o.reduceOnly)
+    .map((o) => o.oid);
+}
+
 export const moveSlCommand = {
   description: "Cancel existing stop-loss and replace at a new price",
   args: z.object({
@@ -35,6 +42,11 @@ export const moveSlCommand = {
       size = Math.abs(posSize);
     }
 
+    // Read before placing the new stop, or the new stop would be cancelled with the old ones.
+    const oldStopOids = coinState?.slOid
+      ? [coinState.slOid]
+      : await findOpenStopOids(realCoin);
+
     const status = await placeTrigger({
       assetIndex,
       direction,
@@ -60,23 +72,10 @@ export const moveSlCommand = {
       newOid = status.resting.oid;
     }
 
-    if (coinState?.slOid) {
+    if (oldStopOids.length > 0) {
       await getExchange().cancel({
-        cancels: [{ a: assetIndex, o: coinState.slOid }],
+        cancels: oldStopOids.map((o) => ({ a: assetIndex, o })),
       });
-    } else {
-      const openOrders = await getInfo().frontendOpenOrders({ user: getWalletAddress() });
-      const slOrders = openOrders.filter(
-        (o) =>
-          o.coin === realCoin &&
-          o.orderType.includes("Stop") &&
-          o.reduceOnly,
-      );
-      if (slOrders.length > 0) {
-        await getExchange().cancel({
-          cancels: slOrders.map((o) => ({ a: assetIndex, o: o.oid })),
-        });
-      }
     }
 
     if (coinState) {
