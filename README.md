@@ -38,7 +38,7 @@ A command-line trading executor for [Hyperliquid](https://hyperliquid.xyz) perps
 npm install -g @wezzcoetzee/hyperliquid-cli
 ```
 
-This installs the `hl` binary on your `PATH`. Requires Node.js 18+.
+This installs the `hl` binary on your `PATH`. Requires Node.js 20.19+.
 
 ## Setup
 
@@ -48,7 +48,7 @@ The CLI signs trades with your Hyperliquid wallet's private key, read from `HYPE
 export HYPERLIQUID_PRIVATE_KEY=0x...
 ```
 
-Or put it in a `.env` file in your working directory (a `.env.example` is in this repo for reference).
+The CLI does not load `.env` files, so the variable must be set in the environment that runs `hl`.
 
 > **Security:** This key can move funds. Never commit it, never paste it into shared shells, and prefer a [dedicated Hyperliquid API wallet](https://app.hyperliquid.xyz/API) over your main account key.
 
@@ -116,8 +116,8 @@ Every command supports global flags:
 | Flag | Description |
 | --- | --- |
 | `--format <toon\|json\|yaml\|md\|jsonl>` | Output format (default is human-readable) |
-| `--filter-output <keys>` | Filter response by key paths (e.g. `--filter-output positions[0].coin,positions[0].szi`) |
-| `--verbose` | Show full output envelope (timing, request id, etc.) |
+| `--filter-output <keys>` | Filter response by key paths (e.g. `--filter-output 'positions[0,3].coin'` for the first three coins) |
+| `--verbose` | Show full output envelope (command, duration, etc.) |
 | `--schema` | Print JSON Schema for the command's input/output |
 | `--token-count` / `--token-limit <n>` / `--token-offset <n>` | Manage output size for LLM context windows |
 | `--help` | Show help for the command |
@@ -130,13 +130,13 @@ Run `hl --help` to see all globals, or `hl <command> --help` for a specific comm
 git clone https://github.com/wezzcoetzee/hyperliquid-cli.git
 cd hyperliquid-cli
 npm install
-cp .env.example .env   # add your HYPERLIQUID_PRIVATE_KEY
+export HYPERLIQUID_PRIVATE_KEY=0x...
 npm run dev -- positions
 npm test
 npm run build
 ```
 
-See [`AGENTS.md`](./AGENTS.md) for project layout and contribution guidelines.
+See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for project layout and [`AGENTS.md`](./AGENTS.md) for contribution guidelines.
 
 ## License
 
