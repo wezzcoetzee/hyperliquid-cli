@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vitest";
+import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
 
 const {
   mockOrder,
@@ -58,12 +58,58 @@ describe("closeCommand", () => {
     expect(result).toMatchObject({ status: "closed", coin: "BTC", avgPrice: "49000", closedSize: "0.1" });
   });
 
-  test("cancels existing orders before closing", async () => {
-    mockFrontendOpenOrders.mockImplementationOnce(async () => [
-      { coin: "BTC", oid: 123, orderType: "Limit", side: "B", limitPx: "51000", sz: "0.1", origSz: "0.1", reduceOnly: false, isTrigger: false, triggerPx: null, triggerCondition: null, timestamp: Date.now() },
-    ]);
-    await closeCommand.run({ args: { coin: "BTC" } });
-    expect(mockCancel).toHaveBeenCalledTimes(1);
+  describe("full close with an entry order and a stop open", () => {
+    const entry = { coin: "BTC", oid: 1, orderType: "Limit", reduceOnly: false };
+    const stop = { coin: "BTC", oid: 2, orderType: "Stop Market", reduceOnly: true };
+
+    beforeEach(() => {
+      let openOrders = [entry, stop];
+      mockFrontendOpenOrders.mockImplementation(async () => openOrders);
+      mockCancel.mockImplementation(async ({ cancels }: { cancels: { o: number }[] }) => {
+        openOrders = openOrders.filter((order) => !cancels.some((c) => c.o === order.oid));
+      });
+    });
+
+    afterEach(() => {
+      mockFrontendOpenOrders.mockImplementation(async () => []);
+      mockCancel.mockImplementation(async () => ({}));
+    });
+
+    test("cancels the entry before closing and the stop after", async () => {
+      const result = await closeCommand.run({ args: { coin: "BTC" } });
+      expect(mockCancel.mock.calls).toEqual([
+        [{ cancels: [{ a: 0, o: entry.oid }] }],
+        [{ cancels: [{ a: 0, o: stop.oid }] }],
+      ]);
+      const [cancelEntry, cancelStop] = mockCancel.mock.invocationCallOrder;
+      const [close] = mockOrder.mock.invocationCallOrder;
+      expect(cancelEntry).toBeLessThan(close);
+      expect(close).toBeLessThan(cancelStop);
+      expect(result).toMatchObject({ status: "closed", cancelledOrders: 2 });
+    });
+
+    test("keeps the stop when the closing order is rejected", async () => {
+      mockOrder.mockRejectedValueOnce(new Error("rejected"));
+      await expect(closeCommand.run({ args: { coin: "BTC" } })).rejects.toThrow("rejected");
+      expect(await mockFrontendOpenOrders()).toEqual([stop]);
+      expect(mockRemoveCoinState).not.toHaveBeenCalled();
+    });
+
+    test("keeps the stop and state when the closing order only partly fills", async () => {
+      mockOrder.mockResolvedValueOnce({
+        response: { data: { statuses: [{ filled: { avgPx: "49000", totalSz: "0.04" } }] } },
+      });
+      const result = await closeCommand.run({ args: { coin: "BTC" } });
+      expect(result).toMatchObject({ status: "partially_closed", closedSize: "0.04" });
+      expect(await mockFrontendOpenOrders()).toEqual([stop]);
+      expect(mockRemoveCoinState).not.toHaveBeenCalled();
+    });
+
+    test("cancels a leftover stop when there is no position", async () => {
+      mockClearinghouseState.mockResolvedValueOnce({ assetPositions: [] });
+      await closeCommand.run({ args: { coin: "BTC" } });
+      expect(await mockFrontendOpenOrders()).toEqual([]);
+    });
   });
 
   test("returns no-position message when position size is zero", async () => {
