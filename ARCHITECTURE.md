@@ -39,9 +39,10 @@ sequenceDiagram
     H-->>C: fill result
     C->>H: move-sl BTC price
     H->>S: read direction, size and slOid
+    H->>X: list open reduce-only stops, as open tracks no slOid
     H->>X: place the new stop
     X-->>H: resting with oid, or waitingForTrigger
-    H->>X: cancel the old stop
+    H->>X: cancel the listed stops
     H->>S: save the new slOid
     H-->>C: moved
 ```
@@ -60,8 +61,8 @@ sequenceDiagram
 ### Stops and state
 
 - **A full `close` keeps the stop until the position is closed.** It cancels entry orders, sends the closing order, and cancels the reduce-only orders only after a complete fill. If the order is rejected or partly fills, the stop and state entry stay; a partial fill returns `partially_closed`. A partial close cancels nothing.
-- **`move-sl` must list the old stops before it places the new one.** With no tracked `slOid` it cancels every open reduce-only stop it listed for the coin, so listing them afterwards would cancel the new stop and leave the position unprotected. The `slOid` is missing when there is no state entry, or when the exchange answered `waitingForTrigger`, which carries no order ID.
-- **State is a cache that can drift.** The exchange holds the truth, but `move-sl` prefers the state file for direction and size. `open` records the requested size of that one order, replacing any earlier entry; partial closes, triggered stops and trades made elsewhere do not update it.
+- **`move-sl` must list the old stops before it places the new one.** With no tracked `slOid` it cancels every open reduce-only stop it listed for the coin, so listing them afterwards would cancel the new stop and leave the position unprotected. The `slOid` is missing when there is no state entry, after `open` until a stop is placed through `hl`, or when the exchange answered `waitingForTrigger`, which carries no order ID.
+- **State is a cache that can drift.** The exchange holds the truth, but `move-sl` prefers the state file for direction and size. `open` records the requested size of that one order, replacing any earlier entry; partial closes, `cancel-all`, triggered stops and trades made elsewhere do not update it. A tracked `slOid` can therefore point at a dead order: `move-sl` then places the new stop, throws on the cancel and keeps the old ID, so each retry adds another stop.
 - **One writer at a time.** The mutex in `state.ts` covers one process. Parallel `hl` processes share the state file and its temporary file, and can lose an update or fail the rename.
 - **State is keyed by coin, not wallet.** Changing the private key keeps the old entries.
 

@@ -25,26 +25,24 @@ Implements and modifies trading commands and Hyperliquid API interactions.
 ### Handoff protocol
 - After adding a command, register it in `src/index.ts`
 - After modifying state shape, update `TradeState` interface and all consumers
-- Run `bun test` and `bun run lint` before reporting completion
+- Run `npm test` and `npm run lint` before reporting completion
 
 ## Agent: DevOps Engineer
 
 ### Role
-Manages Docker, CI/CD, and deployment to homeserver.
+Manages CI/CD and npm publishing.
 
 ### Responsibilities
-- Modify `Dockerfile` and `.github/workflows/deploy.yml`
-- Manage Docker registry and container configuration
+- Modify `.github/workflows/ci.yml` (lint, test, publish on release) and `.github/workflows/pr-checks.yml`
 - Update environment variable requirements
 
 ### Boundaries
 - Do NOT modify trading logic
-- Do NOT change port mappings without coordinating with deployment vars
 
 ## Agent: Test Engineer
 
 ### Role
-Writes and maintains tests using `bun:test`.
+Writes and maintains tests using Vitest.
 
 ### Responsibilities
 - Add tests in `tests/` mirroring `src/` structure
@@ -53,7 +51,7 @@ Writes and maintains tests using `bun:test`.
 
 ### Boundaries
 - Do NOT modify source code to make it more testable unless the change is also a code quality improvement
-- Do NOT add test dependencies — use `bun:test` built-ins only
+- Do NOT add test dependencies — use Vitest built-ins only
 
 ### Context docs
 - Test files in `tests/` — follow existing patterns
