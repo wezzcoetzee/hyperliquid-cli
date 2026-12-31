@@ -38,8 +38,8 @@
     "url": "https://github.com/wezzcoetzee/hyperliquid-cli/issues"
   },
   "dependencies": {
-    "@nktkas/hyperliquid": "^0.32.1",
-    "incur": "^0.3.4",
+    "@nktkas/hyperliquid": "^0.33.3",
+    "incur": "^0.13.0",
     "viem": "^2.47.4"
   },
   "devDependencies": {
