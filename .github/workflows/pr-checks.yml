@@ -118,6 +118,9 @@ jobs:
               });
             }
 
+      - name: Build
+        run: npm run build
+
       - name: Fail if checks failed
         if: steps.lint.outcome == 'failure' || steps.test.outcome == 'failure'
         run: exit 1
